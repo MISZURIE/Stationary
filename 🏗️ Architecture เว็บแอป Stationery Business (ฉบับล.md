@@ -1,7 +1,3 @@
-<img src="https://r2cdn.perplexity.ai/pplx-full-logo-primary-dark%402x.png" style="height:64px;margin-right:32px"/>
-
-# 🏗️ Architecture เว็บแอป Stationery Business (ฉบับละเอียด)
-
 สถาปัตยกรรมเว็บแอปสำหรับธุรกิจร้านเครื่องเขียน ควรออกแบบเป็น **Multi-Tier + Microservices** ที่ครอบคลุมทั้ง Storefront, Inventory, Order, Payment, และ Admin Dashboard[^1][^2]
 
 ***
