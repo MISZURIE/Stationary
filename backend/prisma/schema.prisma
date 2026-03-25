@@ -1,0 +1,198 @@
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+// ===================== AUTH =====================
+model User {
+  id            String   @id @default(uuid())
+  email         String   @unique
+  passwordHash  String
+  firstName     String
+  lastName      String
+  phone         String?
+  role          String   @default("CUSTOMER") // CUSTOMER | STAFF | MANAGER | ADMIN
+  avatarUrl     String?
+  isActive      Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  orders        Order[]
+  addresses     Address[]
+  wishlist      WishlistItem[]
+  notifications Notification[]
+}
+
+model Address {
+  id         String  @id @default(uuid())
+  userId     String
+  user       User    @relation(fields: [userId], references: [id])
+  label      String  @default("Home") // Home, Office, etc.
+  fullName   String
+  phone      String
+  address    String
+  district   String
+  province   String
+  postalCode String
+  isDefault  Boolean @default(false)
+}
+
+// ===================== PRODUCT =====================
+model Category {
+  id          String    @id @default(uuid())
+  name        String
+  slug        String    @unique
+  description String?
+  imageUrl    String?
+  parentId    String?
+  parent      Category?  @relation("CategoryChildren", fields: [parentId], references: [id])
+  children    Category[] @relation("CategoryChildren")
+  products    Product[]
+  createdAt   DateTime  @default(now())
+}
+
+model Product {
+  id          String   @id @default(uuid())
+  name        String
+  slug        String   @unique
+  description String?
+  sku         String?  @unique
+  price       Float
+  salePrice   Float?
+  costPrice   Float?
+  categoryId  String?
+  category    Category? @relation(fields: [categoryId], references: [id])
+  brand       String?
+  tags        String?  // JSON array stored as string
+  images      String?  // JSON array stored as string
+  attributes  String?  // JSON object stored as string
+  isActive    Boolean  @default(true)
+  isFeatured  Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  inventory    Inventory?
+  orderItems   OrderItem[]
+  wishlistItems WishlistItem[]
+}
+
+// ===================== INVENTORY =====================
+model Inventory {
+  id             String   @id @default(uuid())
+  productId      String   @unique
+  product        Product  @relation(fields: [productId], references: [id])
+  qtyOnHand      Int      @default(0)
+  qtyReserved    Int      @default(0)
+  reorderLevel   Int      @default(10)
+  warehouseLocation String?
+  updatedAt      DateTime @updatedAt
+
+  movements StockMovement[]
+}
+
+model StockMovement {
+  id          String   @id @default(uuid())
+  inventoryId String
+  inventory   Inventory @relation(fields: [inventoryId], references: [id])
+  type        String   // IN | OUT | RESERVE | RELEASE
+  quantity    Int
+  reason      String?
+  createdAt   DateTime @default(now())
+}
+
+// ===================== ORDER =====================
+model Order {
+  id            String   @id @default(uuid())
+  orderNumber   String   @unique
+  userId        String
+  user          User     @relation(fields: [userId], references: [id])
+  status        String   @default("PENDING") // PENDING | CONFIRMED | PROCESSING | SHIPPED | DELIVERED | CANCELLED
+  items         OrderItem[]
+  shippingName  String?
+  shippingPhone String?
+  shippingAddress String?
+  shippingDistrict String?
+  shippingProvince String?
+  shippingPostalCode String?
+  subtotal      Float    @default(0)
+  shippingFee   Float    @default(0)
+  discount      Float    @default(0)
+  total         Float    @default(0)
+  paymentMethod String?
+  paymentStatus String   @default("PENDING") // PENDING | PAID | REFUNDED
+  notes         String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  payment Payment?
+}
+
+model OrderItem {
+  id        String  @id @default(uuid())
+  orderId   String
+  order     Order   @relation(fields: [orderId], references: [id])
+  productId String
+  product   Product @relation(fields: [productId], references: [id])
+  name      String
+  price     Float
+  quantity  Int
+  total     Float
+}
+
+// ===================== PAYMENT =====================
+model Payment {
+  id            String   @id @default(uuid())
+  orderId       String   @unique
+  order         Order    @relation(fields: [orderId], references: [id])
+  amount        Float
+  currency      String   @default("THB")
+  provider      String   // MOCK | STRIPE | OMISE | TRUEMONEY | COD
+  status        String   @default("PENDING") // PENDING | COMPLETED | FAILED | REFUNDED
+  transactionId String?
+  slipUrl       String?
+  paidAt        DateTime?
+  createdAt     DateTime @default(now())
+}
+
+// ===================== WISHLIST =====================
+model WishlistItem {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  productId String
+  product   Product  @relation(fields: [productId], references: [id])
+  createdAt DateTime @default(now())
+
+  @@unique([userId, productId])
+}
+
+// ===================== NOTIFICATION =====================
+model Notification {
+  id        String   @id @default(uuid())
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id])
+  type      String   // ORDER_CREATED | ORDER_SHIPPED | PAYMENT_RECEIVED | LOW_STOCK
+  title     String
+  message   String
+  isRead    Boolean  @default(false)
+  data      String?  // JSON metadata
+  createdAt DateTime @default(now())
+}
+
+// ===================== PROMO =====================
+model PromoCode {
+  id             String   @id @default(uuid())
+  code           String   @unique
+  discountType   String   // PERCENTAGE | FIXED
+  discountValue  Float
+  minOrderAmount Float?
+  maxUses        Int?
+  usedCount      Int      @default(0)
+  isActive       Boolean  @default(true)
+  expiresAt      DateTime?
+  createdAt      DateTime @default(now())
+}

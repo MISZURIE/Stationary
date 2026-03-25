@@ -1,0 +1,23 @@
+{
+  "name": "stationery-business",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Stationery Business Web Application - Multi-Tier Microservices",
+  "workspaces": [
+    "backend",
+    "frontend-store",
+    "frontend-admin"
+  ],
+  "scripts": {
+    "dev:backend": "cd backend && npm run dev",
+    "dev:store": "cd frontend-store && npm run dev",
+    "dev:admin": "cd frontend-admin && npm run dev",
+    "dev": "concurrently \"npm:dev:backend\" \"npm:dev:store\" \"npm:dev:admin\"",
+    "db:push": "cd backend && npx prisma db push",
+    "db:seed": "cd backend && npx prisma db seed",
+    "db:studio": "cd backend && npx prisma studio"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.0"
+  }
+}
